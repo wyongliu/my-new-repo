@@ -264,6 +264,37 @@
 ```java
 class Solution {
     public String minRemoveToMakeValid(String s) {
+        char[] ca = s.toCharArray();
+        int stack = 0;
+        for (int i = ca.length - 1; i >= 0; --i) {
+            if (ca[i] == ')') ++stack;
+            if (ca[i] == '(') --stack;
+            if (stack == -1) {
+                stack = 0;
+                ca[i] = '*';
+            }
+        }
+        
+        StringBuffer buf = new StringBuffer();
+        stack = 0;
+        for (int i = 0; i < ca.length; ++i) {
+            if (ca[i] == '*') continue;
+            if (ca[i] == '(') ++stack;
+            if (ca[i] == ')') --stack;
+            if (stack >= 0) {
+                buf.append(ca[i]);
+            }
+            if (stack == -1) {
+                stack = 0;
+            }
+        }
+        
+        return buf.toString();
+    }
+}
+
+class Solution {
+    public String minRemoveToMakeValid(String s) {
         StringBuilder sb = new StringBuilder();
         int open = 0;
         for (char c : s.toCharArray()) {
@@ -345,6 +376,26 @@ That's LeetCode 301 (Remove Invalid Parentheses). First compute how many `'('` a
 ```java
 class Solution {
     public boolean validPalindrome(String s) {
+        char[] ca = s.toCharArray();
+        int lo = 0, hi = ca.length -1;
+        while(lo < hi && ca[lo] == ca[hi]) {
+            ++lo;
+            --hi;
+        };
+        
+        return lo >= hi || helper(ca, lo + 1, hi) || helper(ca, lo, hi  -1);
+    }
+    
+    boolean helper(char[] ca, int lo, int hi) {
+        while(lo < hi && ca[lo] == ca[hi]) {
+            ++lo;
+            --hi;
+        }
+        return lo >= hi;
+    }
+}
+class Solution {
+    public boolean validPalindrome(String s) {
         int l = 0, r = s.length() - 1;
         while (l < r) {
             if (s.charAt(l) != s.charAt(r)) {
@@ -422,6 +473,19 @@ Combine with LC 125: skip non-alphanumeric characters in both the main loop and 
 ```java
 class Solution {
     public int[] findBuildings(int[] heights) {
+        int n = heights.length;
+        int[] res = new int[n];
+        int max = -1, idx = n - 1;
+        for (int i = n - 1; i >= 0; --i) {
+            if (heights[i] > max) res[idx--] = i;
+            max = Math.max(heights[i], max);
+        }
+        
+        return Arrays.copyOfRange(res, idx + 1, n);
+    }
+}
+class Solution {
+    public int[] findBuildings(int[] heights) {
         List<Integer> list = new ArrayList<>();
         int max = 0;
         for (int i = heights.length - 1; i >= 0; i--) {
@@ -489,6 +553,29 @@ BST 性质：左子树所有值 < 根 < 右子树所有值。
 ### Java 代码
 
 ```java
+/**
+ * Definition for a binary tree node.
+ * public class TreeNode {
+ *     int val;
+ *     TreeNode left;
+ *     TreeNode right;
+ *     TreeNode() {}
+ *     TreeNode(int val) { this.val = val; }
+ *     TreeNode(int val, TreeNode left, TreeNode right) {
+ *         this.val = val;
+ *         this.left = left;
+ *         this.right = right;
+ *     }
+ * }
+ */
+class Solution {
+    public int rangeSumBST(TreeNode root, int low, int high) {
+        if (root == null) return 0;
+        if (root.val > high) return rangeSumBST(root.left, low, high);
+        if (root.val < low) return rangeSumBST(root.right, low, high);
+        return root.val + rangeSumBST(root.left, low, high) + rangeSumBST(root.right, low, high);
+    }
+}
 class Solution {
     public int rangeSumBST(TreeNode root, int low, int high) {
         if (root == null) return 0;
@@ -557,6 +644,49 @@ BFS 保证从上到下、从左到右的顺序。同时给每个节点记录列�
 ### Java 代码
 
 ```java
+/**
+ * Definition for a binary tree node.
+ * public class TreeNode {
+ *     int val;
+ *     TreeNode left;
+ *     TreeNode right;
+ *     TreeNode() {}
+ *     TreeNode(int val) { this.val = val; }
+ *     TreeNode(int val, TreeNode left, TreeNode right) {
+ *         this.val = val;
+ *         this.left = left;
+ *         this.right = right;
+ *     }
+ * }
+ */
+class Solution {
+    public List<List<Integer>> verticalOrder(TreeNode root) {
+        List<List<Integer>> res = new LinkedList<List<Integer>>();
+        if (root == null) return res;
+        TreeMap<Integer, List<Integer>> map = new TreeMap<Integer, List<Integer>>();
+        Queue<Object[]> q = new LinkedList<Object[]>();
+        q.add(new Object[]{root, 0});
+        while(!q.isEmpty()) {
+            Queue<Object[]> nq = new LinkedList<Object[]>();
+            for (Object[] val : q) {
+                int idx = (int)val[1];
+                TreeNode node = (TreeNode)val[0];
+                map.putIfAbsent(idx, new LinkedList<Integer>());
+                map.get(idx).add(node.val);
+                if (node.left != null) nq.add(new Object[]{node.left, idx - 1});
+                if (node.right != null) nq.add(new Object[]{node.right, idx + 1});
+            }
+            q = nq;
+        }
+        
+        for (List<Integer> list : map.values()) {
+            res.add(list);
+        }
+        
+        return res;
+    }
+}
+
 class Solution {
     public List<List<Integer>> verticalOrder(TreeNode root) {
         List<List<Integer>> res = new ArrayList<>();
@@ -641,6 +771,36 @@ Same BFS with column tracking: top view keeps the first node seen per column, bo
 ### Java 代码
 
 ```java
+
+class SparseVector {
+    int[] data;
+    LinkedList<int[]> list;
+    SparseVector(int[] nums) {
+        list = new LinkedList<int[]>();
+        data = nums;
+        for (int i = 0; i < nums.length; ++i) {
+            if (nums[i] != 0) {
+                list.add(new int[]{i, nums[i]});
+            }
+        }
+    }
+    
+    // Return the dotProduct of two sparse vectors
+    public int dotProduct(SparseVector vec) {
+        if (vec.list.size() < this.list.size()) return vec.dotProduct(this);
+        int res = 0;
+        for (int[] val : list) {
+            res += (val[1] * vec.data[val[0]]);
+        }
+        return res;
+    }
+}
+
+// Your SparseVector object will be instantiated and called as such:
+// SparseVector v1 = new SparseVector(nums1);
+// SparseVector v2 = new SparseVector(nums2);
+// int ans = v1.dotProduct(v2);
+
 class SparseVector {
     private final List<int[]> pairs = new ArrayList<>();
 
@@ -711,6 +871,40 @@ Accumulate in `long`, or use `double` for floating-point vectors (and consider K
 ### Java 代码
 
 ```java
+
+class Solution {
+
+    int[] sums;
+    Random r;
+    public Solution(int[] w) {
+        r = new Random();
+        sums = w.clone();
+        for (int i = 1; i < w.length; ++i) {
+            sums[i] += sums[i-1];
+        }
+    }
+    
+    public int pickIndex() {
+        int rval = 1 + r.nextInt(sums[sums.length-1]);
+        int lo = 0, hi = sums.length - 1;
+        while(lo < hi) {
+            int mid = lo + (hi-lo)/2;
+            if (sums[mid] < rval) {
+                lo = mid + 1;
+            } else {
+                hi = mid;
+            }
+        }
+        return lo;
+    }
+}
+
+/**
+ * Your Solution object will be instantiated and called as such:
+ * Solution obj = new Solution(w);
+ * int param_1 = obj.pickIndex();
+ */
+
 class Solution {
     private final int[] prefix;
     private final Random rand = new Random();
@@ -793,6 +987,29 @@ LCA 定义：同时是 `p` 和 `q` 的祖先、且深度最大的节点。**一�
 ### Java 代码
 
 ```java
+/*
+// Definition for a Node.
+class Node {
+    public int val;
+    public Node left;
+    public Node right;
+    public Node parent;
+};
+*/
+
+class Solution {
+    public Node lowestCommonAncestor(Node p, Node q) {
+        Node a = p, b = q;
+        while(a != b) {
+            a = a.parent;
+            b = b.parent;
+            if (a == null) a = q;
+            if (b == null) b = p;
+        }
+        return a;
+    }
+}
+
 class Solution {
     public Node lowestCommonAncestor(Node p, Node q) {
         Node a = p, b = q;
@@ -853,6 +1070,22 @@ That's LC 236: recursive DFS from the root, returning the node where `p` and `q`
 ### Java 代码
 
 ```java
+class Solution {
+    public int subarraySum(int[] nums, int k) {
+        int res = 0;
+        Map<Integer, Integer> map = new HashMap<Integer, Integer>();
+        map.put(0, 1);
+        int sum = 0;
+        for (int num : nums) {
+            sum += num;
+            res += map.getOrDefault(sum - k, 0);
+            map.put(sum, map.getOrDefault(sum, 0) + 1);
+        }
+        
+        return res;
+    }
+}
+
 class Solution {
     public int subarraySum(int[] nums, int k) {
         Map<Integer, Integer> count = new HashMap<>();
@@ -925,6 +1158,20 @@ LC 974: key the map by `((sum % k) + k) % k` and count matching remainders.
 ```java
 class Solution {
     public int minAddToMakeValid(String s) {
+        int stack = 0, res = 0;
+        for (char c : s.toCharArray()) {
+            stack += (c == '(' ? 1 : -1);
+            if (stack == -1) {
+                ++res;
+                stack = 0;
+            }
+        }
+        
+        return res + stack;
+    }
+}
+class Solution {
+    public int minAddToMakeValid(String s) {
         int open = 0, add = 0;
         for (char c : s.toCharArray()) {
             if (c == '(') {
@@ -991,6 +1238,31 @@ LC 678: track a range `[lo, hi]` of possible open counts; `(` increments both, `
 ### Java 代码
 
 ```java
+class Solution {
+    public String simplifyPath(String path) {
+        String[] strs = path.split("\\/");
+        int lo = -1, hi = 0;
+        while(hi < strs.length) {
+            String str = strs[hi++];
+            if (str.equals(".") || str.length() == 0) {
+                continue;
+            } else if (str.equals("..")) {
+                --lo;
+                if (lo == -2) lo = -1;
+            } else {
+                strs[++lo] = str;
+            }
+        }
+        
+        StringBuffer res = new StringBuffer();
+        for (int i = 0; i <= lo; ++i) {
+            res.append("/");
+            res.append(strs[i]);
+        }
+        
+        return res.length() > 0 ? res.toString() : "/";
+    }
+}
 class Solution {
     public String simplifyPath(String path) {
         Deque<String> stack = new ArrayDeque<>();
@@ -1067,11 +1339,12 @@ Scan characters with an index, extract each component between slashes, and maint
 ```java
 class Solution {
     public TreeNode lowestCommonAncestor(TreeNode root, TreeNode p, TreeNode q) {
-        if (root == null || root == p || root == q) return root;
-        TreeNode left = lowestCommonAncestor(root.left, p, q);
-        TreeNode right = lowestCommonAncestor(root.right, p, q);
-        if (left != null && right != null) return root;
-        return left != null ? left : right;
+        if (root == p || root == q || root == null) return root;
+        TreeNode lres = lowestCommonAncestor(root.left, p, q);
+        TreeNode rres = lowestCommonAncestor(root.right, p, q);
+        if (lres == null) return rres;
+        if (rres == null) return lres;
+        return root;
     }
 }
 ```
@@ -1128,6 +1401,24 @@ Preprocess with binary lifting (O(n log n), O(log n) per query) or Euler tour + 
 ### Java 代码
 
 ```java
+class Solution {
+    public boolean validWordAbbreviation(String word, String abbr) {
+        int idx1 = 0, idx2 = 0;
+        while(idx1 < abbr.length() && idx2 < word.length()) {
+            int count = 0;
+            while(idx1 < abbr.length() && Character.isDigit(abbr.charAt(idx1))) {
+                count = count * 10 + (abbr.charAt(idx1++) - '0');
+                if (count == 0) return false;
+            }
+            
+            if (count > 0) idx2 += count;
+            
+            if (idx1 < abbr.length() && idx2 < word.length() && word.charAt(idx2++) != abbr.charAt(idx1++)) return false;
+            
+        }
+        return idx1 == abbr.length() && idx2 == word.length();
+    }
+}
 class Solution {
     public boolean validWordAbbreviation(String word, String abbr) {
         int i = 0, j = 0;
@@ -1198,6 +1489,30 @@ LC 411: only dictionary words of the same length matter. Encode each as a bitmas
 ### Java 代码
 
 ```java
+class Solution {
+    public Node treeToDoublyList(Node root) {
+        if (root == null) return root;
+        
+        Node[] cur = new Node[2];
+        dfs(root, cur);
+        cur[0].left = cur[1];
+        cur[1].right = cur[0];
+        return cur[0];
+    }
+    
+    void dfs(Node node, Node[] cur) {
+        if (node == null) return;
+        dfs(node.left, cur);
+        
+        if (cur[0] == null) cur[0] = node;
+        if (cur[1] != null) cur[1].right = node;
+        node.left = cur[1];
+        cur[1] = node;
+        
+        dfs(node.right, cur);
+    }
+}
+
 class Solution {
     private Node first, last;
 
@@ -1284,6 +1599,24 @@ DFS 传入当前深度：整数则加 `value * depth`，列表则递归 `depth +
 ```java
 class Solution {
     public int depthSum(List<NestedInteger> nestedList) {
+        return helper(nestedList, 1);
+    }
+    
+    int helper(List<NestedInteger> list, int level) {
+        int sum = 0;
+        for (NestedInteger ni : list) {
+            if (ni.isInteger()) {
+                sum += ni.getInteger() * level;
+            } else {
+                sum += helper(ni.getList(), level + 1);
+            }
+        }
+        
+        return sum;
+    }
+}
+class Solution {
+    public int depthSum(List<NestedInteger> nestedList) {
         return dfs(nestedList, 1);
     }
 
@@ -1345,6 +1678,38 @@ Yes for large values times depth; accumulate in `long` and validate before narro
 ### Java 代码
 
 ```java
+class Solution {
+    Random r = new Random();
+    public int findKthLargest(int[] nums, int k) {
+        k = nums.length - k;
+        int lo = 0, hi = nums.length - 1, mid = -1;
+        while(mid != k) {
+            mid = partition(nums, lo, hi);
+            if (mid < k) {
+                lo = mid + 1;
+            } else {
+                hi = mid;
+            }
+        }
+        
+        return nums[k];
+    }
+    
+    int partition(int[] nums, int lo, int hi) {
+        int idx = lo + r.nextInt(hi - lo + 1);
+        int pval = nums[idx];
+        nums[idx] = nums[lo];
+        while(lo < hi) {
+            while(lo < hi && nums[hi] >= pval) --hi;
+            nums[lo] = nums[hi];
+            while(lo < hi && nums[lo] <= pval) ++lo;
+            nums[hi] = nums[lo];
+        }
+        nums[lo] = pval;
+        return lo;
+    }
+}
+
 class Solution {
     private final Random rand = new Random();
 
@@ -1428,18 +1793,9 @@ Median-of-medians pivot selection guarantees O(n) worst case (larger constants).
 ```java
 class Solution {
     public double myPow(double x, int n) {
-        long N = n;
-        if (N < 0) {
-            x = 1 / x;
-            N = -N;
-        }
-        double res = 1;
-        while (N > 0) {
-            if ((N & 1) == 1) res *= x;
-            x *= x;
-            N >>= 1;
-        }
-        return res;
+        if (n > 0) return (n %2 == 1 ? x : 1) * myPow(x * x, n / 2);
+        if (n < 0) return 1/(x * myPow(x, -(n+1)));
+        return 1;
     }
 }
 ```
@@ -1506,6 +1862,59 @@ Matrix exponentiation, e.g. the nth Fibonacci number in O(log n) by raising `[[1
 ### Java 代码
 
 ```java
+class Solution {
+    int[][] dirs = {{0,1},{0,-1},{1,0},{-1,0}};
+    int[] sizes;
+    public int largestIsland(int[][] grid) {
+        int res = 0;
+        int id = 2;
+        sizes = new int[grid.length * grid[0].length + 3];
+        for (int i = 0; i < grid.length; ++i) {
+            for (int j = 0; j < grid[0].length; ++j) {
+                if (grid[i][j] == 1) {
+                    dfs(grid, i, j, id);
+                    res = Math.max(res, sizes[id]);
+                    ++id;
+                }
+            }
+        }
+        
+        int aa = 0;
+        
+        for (int i = 0; i < grid.length; ++i) {
+            for (int j = 0; j < grid[0].length; ++j) {
+                if (grid[i][j] == 0) {
+                    int cur = 1;
+                    int upid = i > 0 ? grid[i-1][j] : 0;
+                    int downid = i < grid.length - 1 ? grid[i+1][j] : 0;
+                    int leftid = j > 0 ? grid[i][j-1] : 0;
+                    int rightid = j < grid[0].length - 1 ? grid[i][j+1] : 0;
+                    
+                    cur += sizes[upid];
+                    if (downid != upid) cur += sizes[downid];
+                    if (leftid != upid && leftid != downid) cur += sizes[leftid];
+                    if (rightid != upid && rightid != downid && rightid != leftid) cur += sizes[rightid];
+                    
+                    res = Math.max(res, cur);
+                }
+            }
+        }
+        
+        return res;
+        
+    }
+    
+    void dfs(int[][] grid, int i, int j, int id) {
+        if (i< 0 || j < 0 || i == grid.length || j == grid[0].length || grid[i][j] != 1) return;
+        grid[i][j] = id;
+        ++sizes[id];
+        dfs(grid, i + 1, j, id);
+        dfs(grid, i - 1, j, id);
+        dfs(grid, i, j + 1, id);
+        dfs(grid, i, j - 1, id);
+    }
+}
+
 class Solution {
     private static final int[][] DIRS = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
 
@@ -1624,6 +2033,30 @@ DFS 收集每个节点的 `(col, row, val)`，按 col、row、val 依次排序�
 ```java
 class Solution {
     public List<List<Integer>> verticalTraversal(TreeNode root) {
+        List<List<Integer>> res = new LinkedList<List<Integer>>();
+        TreeMap<Integer, List<int[]>> map = new TreeMap<Integer, List<int[]>>();
+        dfs(root, 0, 0, map);
+        for (List<int[]> list : map.values()) {
+            Collections.sort(list, (a,b)->(a[0] != b[0] ? a[0] - b[0] : a[1] - b[1]));
+            List<Integer> sub = new LinkedList<Integer>();
+            for (int[] val : list) sub.add(val[1]);
+            res.add(sub);
+        }
+        
+        return res;
+    }
+    
+    void dfs(TreeNode node, int col, int row, TreeMap<Integer, List<int[]>> map) {
+        if (node == null) return;
+        map.putIfAbsent(col, new LinkedList<int[]>());
+        map.get(col).add(new int[]{row, node.val});
+        dfs(node.left, col - 1, row + 1, map);
+        dfs(node.right, col + 1, row + 1, map);
+    }
+}
+
+class Solution {
+    public List<List<Integer>> verticalTraversal(TreeNode root) {
         List<int[]> nodes = new ArrayList<>();
         dfs(root, 0, 0, nodes);
         nodes.sort((a, b) -> a[0] != b[0] ? Integer.compare(a[0], b[0])
@@ -1717,6 +2150,25 @@ DFS 先右后左，记录深度。当 `depth == res.size()` 时说明这是该�
 ```java
 class Solution {
     public List<Integer> rightSideView(TreeNode root) {
+        List<Integer> res = new LinkedList<Integer>();
+        dfs(root, new int[]{0, 0}, res);
+        return res;
+    }
+    
+    void dfs(TreeNode node, int[] levs,  List<Integer> res) {
+        if (node == null) return;
+        if (levs[0] == levs[1]) {
+            res.add(node.val);
+            ++levs[0];
+        }
+        ++levs[1];
+        dfs(node.right, levs, res);
+        dfs(node.left, levs, res);
+        --levs[1];
+    }
+}
+class Solution {
+    public List<Integer> rightSideView(TreeNode root) {
         List<Integer> res = new ArrayList<>();
         dfs(root, 0, res);
         return res;
@@ -1793,6 +2245,26 @@ O(n) 时间，O(1) 空间。
 class Solution {
     public void nextPermutation(int[] nums) {
         int n = nums.length;
+        int hi = n - 2;
+        while(hi>= 0 && nums[hi] >= nums[hi+1]) --hi;
+        if (hi >= 0) {
+            int r = n - 1;
+            while(nums[r] <= nums[hi]) --r;
+            swap(nums, hi, r);
+        }
+        int left = hi + 1, right = n - 1;
+        while(left < right) swap(nums, left++, right--);
+    }
+    
+    void swap(int[] nums, int idx1, int idx2) {
+        int temp = nums[idx1];
+        nums[idx1] = nums[idx2];
+        nums[idx2] = temp;
+    }
+}
+class Solution {
+    public void nextPermutation(int[] nums) {
+        int n = nums.length;
         int i = n - 2;
         while (i >= 0 && nums[i] >= nums[i + 1]) i--;
         if (i >= 0) {
@@ -1864,6 +2336,45 @@ LC 556: convert to a digit array, apply next permutation, convert back, and retu
 
 ```java
 class Solution {
+    Random r = new Random();
+    public int[][] kClosest(int[][] points, int k) {
+        int lo = 0, hi = points.length - 1, mid = -1;
+        --k;
+        while(mid != k) {
+            mid = partation(points, lo, hi);
+            if (mid < k) {
+                lo = mid + 1;
+            } else {
+                hi = mid;
+            }
+        }
+        return Arrays.copyOfRange(points, 0, k + 1);
+    }
+    
+    
+    
+    int partation(int[][] points, int lo, int hi) {
+        int randomIdx = lo + r.nextInt(hi - lo + 1);
+        int[] pval = points[randomIdx];
+        points[randomIdx] = points[lo];
+        while(lo < hi) {
+            while(lo < hi && compare(points[hi], pval) >= 0) --hi;
+            points[lo] = points[hi];
+            while(lo < hi && compare(points[lo], pval) <= 0) ++lo;
+            points[hi] = points[lo];
+        }
+        
+        points[lo] = pval;
+        return lo;
+    }
+    
+    int compare(int[] p1, int[] p2) {
+        //return p1[0] * p1[0] + p1[1] * p1[1] - p2[0] * p2[0] - p2[1] * p2[1];
+        return p1[0]*p1[0] + p1[1]*p1[1] - p2[0]*p2[0] - p2[1]*p2[1];
+    }
+}
+
+class Solution {
     public int[][] kClosest(int[][] points, int k) {
         PriorityQueue<int[]> pq = new PriorityQueue<>(
                 (a, b) -> Integer.compare(b[0] * b[0] + b[1] * b[1], a[0] * a[0] + a[1] * a[1]));
@@ -1926,6 +2437,33 @@ Each shard computes its local top-k, then merge the shard results (at most `shar
 ### Java 代码
 
 ```java
+class Solution {
+    public List<List<String>> groupStrings(String[] strings) {
+        HashMap<String, List<String>> map = new HashMap<String, List<String>>();
+        for (String str : strings) {
+            String key = strToKey(str);
+            map.putIfAbsent(key, new LinkedList<String>());
+            map.get(key).add(str);
+        }
+        
+        List<List<String>> res = new LinkedList<List<String>>();
+        for (List<String> list : map.values()) res.add(list);
+        
+        return res;
+    }
+    
+    String strToKey(String str) {
+        StringBuffer buf = new StringBuffer();
+        for (int i = 1; i < str.length(); ++i) {
+            int diff = str.charAt(i) - str.charAt(i-1);
+            if (diff < 0) diff+= 26;
+            buf.append(diff);
+            buf.append(' ');
+        }
+        return buf.toString();
+    }
+}
+
 class Solution {
     public List<List<String>> groupStrings(String[] strings) {
         Map<String, List<String>> map = new HashMap<>();
@@ -1997,6 +2535,32 @@ Replace 26 with the alphabet size, or drop the modulo if wrap-around isn't defin
 ### Java 代码
 
 ```java
+
+class Solution {
+    public int maximumSwap(int num) {
+        char[] ca = String.valueOf(num).toCharArray();
+        int n = ca.length;
+        int lo = -1, hi = -1, max = n - 1;
+        for (int i = n - 2; i >= 0; --i) {
+            if (ca[i] < ca[max]) {
+                lo = i;
+                hi = max;
+            }
+            if (ca[i] > ca[max]) max = i;
+        }
+        
+        if (lo >= 0) {
+            char temp = ca[lo];
+            ca[lo] = ca[hi];
+            ca[hi] = temp;
+        }
+        
+        int res = 0;
+        for (char c : ca) res = res * 10 + c - '0';
+        return res;
+    }
+}
+
 class Solution {
     public int maximumSwap(int num) {
         char[] d = Integer.toString(num).toCharArray();
@@ -2066,6 +2630,36 @@ Greedy no longer suffices with duplicate digits; use DFS/backtracking over candi
 ### Java 代码
 
 ```java
+
+class Solution {
+    public int[] topKFrequent(int[] nums, int k) {
+        Map<Integer, Integer> map = new HashMap<Integer, Integer>();
+        for (int num : nums) {
+            map.put(num, 1+map.getOrDefault(num, 0));
+        }
+        
+        List<Integer>[] lists = new LinkedList[nums.length + 1];
+        for (int num : map.keySet()) {
+            int freq = map.get(num);
+            if (lists[freq] == null) lists[freq] = new LinkedList<Integer>();
+            lists[freq].add(num);
+        }
+        
+        int[] res = new int[k];
+        int idx = 0;
+        while(idx < k) {
+            for (int i = lists.length - 1; i >= 0 && idx < k; --i) {
+                if (lists[i] == null) continue;
+                for (int num : lists[i]) {
+                    res[idx++] = num;
+                }
+            }
+        }
+        return res;
+    }
+}
+
+
 class Solution {
     public int[] topKFrequent(int[] nums, int k) {
         Map<Integer, Integer> count = new HashMap<>();
@@ -2152,6 +2746,32 @@ O(m)，m 为日志数。
 ### Java 代码
 
 ```java
+
+class Solution {
+    public int[] exclusiveTime(int n, List<String> logs) {
+        Stack<Integer> stack = new Stack<Integer>();
+        int[] res = new int[n];
+        int prev = 0;
+        for (String log : logs) {
+            String[] temp = log.split(":");
+            int jid = Integer.parseInt(temp[0]);
+            int ts = Integer.parseInt(temp[2]);
+            if (temp[1].equals("start")) {
+                if (!stack.isEmpty()) {
+                    res[stack.peek()] += (ts - prev);
+                }
+                stack.push(jid);
+            } else {
+                ++ts;
+                res[stack.pop()] += (ts - prev);
+            }
+            prev = ts;
+        }
+        
+        return res;
+    }
+}
+
 class Solution {
     public int[] exclusiveTime(int n, List<String> logs) {
         int[] res = new int[n];
@@ -2225,6 +2845,45 @@ Check that each `end` matches the stack top's id, timestamps are non-decreasing,
 ### Java 代码
 
 ```java
+
+class Solution {
+  public List<List<String>> accountsMerge(List<List<String>> accounts) {
+    HashMap<String, List<String>> map = new HashMap<String, List<String>>();
+    for (List<String> list : accounts) {
+      for (int i = 1; i < list.size(); ++i) {
+        String email = list.get(i);
+        map.putIfAbsent(email, new LinkedList<String>());
+        if (i + 1 < list.size()) map.get(email).add(list.get(i+1));
+        if (i > 1) map.get(email).add(list.get(i-1));;
+      }
+    }
+    List<List<String>> res = new LinkedList();
+    for (List<String> list : accounts) {
+      List<String> subres = new LinkedList<String>();
+      Queue<String> q = new LinkedList<String>();
+      q.add(list.get(1));
+      while(!q.isEmpty()) {
+        Queue<String> nq = new LinkedList<String>();
+        for (String email : q) {
+          List<String> nexts = map.remove(email);
+          if (nexts == null) continue;
+          subres.add(email);
+          for (String str : nexts) nq.add(str);
+        }
+        q = nq;
+      }
+      if (!subres.isEmpty()) {
+        Collections.sort(subres);
+        subres.add(0, list.get(0));
+        res.add(subres);
+      }
+    }
+    
+    return res;
+  }
+}
+
+
 class Solution {
     private final Map<String, String> parent = new HashMap<>();
 
@@ -2320,6 +2979,39 @@ It's distributed connected components: iterative label propagation (e.g., Spark 
 ### Java 代码
 
 ```java
+
+/**
+ * Definition for a binary tree node.
+ * public class TreeNode {
+ *     int val;
+ *     TreeNode left;
+ *     TreeNode right;
+ *     TreeNode() {}
+ *     TreeNode(int val) { this.val = val; }
+ *     TreeNode(int val, TreeNode left, TreeNode right) {
+ *         this.val = val;
+ *         this.left = left;
+ *         this.right = right;
+ *     }
+ * }
+ */
+class Solution {
+    public int diameterOfBinaryTree(TreeNode root) {
+        int[] res = {0};
+        dfs(root, res);
+        return res[0];
+    }
+    
+    int dfs(TreeNode node, int[] res) {
+        if (node == null) return 0;
+        int lres = dfs(node.left, res);
+        int rres = dfs(node.right, res);
+        res[0] = Math.max(res[0], lres + rres);
+        return 1 + Math.max(lres, rres);
+    }
+}
+
+
 class Solution {
     private int max = 0;
 
@@ -2392,6 +3084,42 @@ Two BFS/DFS passes: from any node find the farthest node `u`, then from `u` find
 ### Java 代码
 
 ```java
+
+class Solution {
+    public int calculate(String s) {
+        int prev = 0, cur = 0, res = 0;
+        char oper = '+';
+        int idx = 0;
+        while(idx < s.length()) {
+            char c = s.charAt(idx++);
+            if (Character.isDigit(c)) {
+                cur = cur * 10 + c - '0';
+            }
+            if (c == '+' || c == '-' || c == '*' || c == '/' || idx == s.length()) {
+                if (oper == '+') {
+                    res += cur;
+                    prev = cur;
+                } else if (oper == '-') {
+                    res -= cur;
+                    prev = -cur;
+                } else if (oper == '*') {
+                    res -= prev;
+                    res += prev * cur;
+                    prev = prev * cur;
+                } else if (oper == '/') {
+                    res -= prev;
+                    res += prev/cur;
+                    prev = prev/cur;
+                }
+                cur = 0;
+                oper = c;
+            }
+        }
+        
+        return res;
+    }
+}
+
 class Solution {
     public int calculate(String s) {
         int res = 0, last = 0, num = 0;
@@ -2469,6 +3197,24 @@ Use `long` with range checks (`Math.addExact` / `multiplyExact`), and validate t
 ```java
 class Solution {
     public String customSortString(String order, String s) {
+        int[] map = new int[256];
+        for (char c : s.toCharArray()) ++map[c];
+        
+        StringBuffer buf = new StringBuffer();
+        for (char c : order.toCharArray()) {
+            while(map[c]-->0) buf.append(c);
+        }
+        
+        for (int i = 0; i < map.length; ++i) {
+            while(map[i]-- > 0) buf.append((char)i);
+        }
+        
+        return buf.toString();
+    }
+}
+
+class Solution {
+    public String customSortString(String order, String s) {
         int[] count = new int[26];
         for (char c : s.toCharArray()) count[c - 'a']++;
         StringBuilder sb = new StringBuilder();
@@ -2536,6 +3282,32 @@ Swap the fixed array for a `HashMap<Character, Integer>` for counts; the logic i
 ### Java 代码
 
 ```java
+class Solution {
+  public boolean isNumber(String s) {
+    boolean seenNum = false, seenDot = false, seenE = false;
+    s = s.toLowerCase();
+    for (int i = 0; i < s.length(); ++i) {
+      char c = s.charAt(i);
+      if (c == '+' || c == '-') {
+        if (!(i == 0 || (i > 0 && s.charAt(i-1) == 'e'))) return false;
+      } else if (Character.isDigit(c)) {
+        seenNum = true;
+      } else if (c == 'e') {
+        if (!seenNum || seenE) return false;
+        seenE = true;
+        seenNum = false;
+      } else if (c == '.') {
+        if (seenDot || seenE) return false;
+        seenDot = true;
+      } else {
+        return false;
+      }
+    }
+    
+    return seenNum;
+  }
+}
+
 class Solution {
     public boolean isNumber(String s) {
         boolean digit = false, dot = false, exp = false;
@@ -2617,6 +3389,28 @@ Accumulate mantissa digits and exponent separately and combine at the end; guard
 ```java
 class Solution {
     public boolean checkSubarraySum(int[] nums, int k) {
+        Set<Integer> modSet = new HashSet<>();
+        
+        int currSum = 0;
+        int prevSum = 0;
+        
+        for (int num : nums) {
+            currSum += num;
+            if (modSet.contains(currSum%k)) {
+                return true;
+            }
+            
+            currSum %= k;
+            modSet.add(prevSum);
+            prevSum = currSum;
+        }
+        
+        return false;
+    }
+}
+
+class Solution {
+    public boolean checkSubarraySum(int[] nums, int k) {
         Map<Integer, Integer> first = new HashMap<>();
         first.put(0, -1);
         int sum = 0;
@@ -2690,6 +3484,54 @@ LC 974: map remainder → count and add `count[rem]` at each step.
 ### Java 代码
 
 ```java
+class Solution {
+    public int shortestDistance(int[][] grid) {
+        int m = grid.length, n = grid[0].length;
+        int[][] dists = new int[m][n];
+        int[][] visit = new int[m][n];
+        int count = 0;
+        
+        int[][] dirs = {{0,1}, {0, -1}, {1, 0}, {-1, 0}};
+        
+        int cur = 1;
+        for (int i = 0; i < m; ++i) {
+            for (int j = 0; j < n; ++j) {
+                if (grid[i][j] == 1) {
+                    int step = 1;
+                    --cur;
+                    ++count;
+                    Queue<int[]> q = new LinkedList<int[]>();
+                    q.add(new int[]{i, j});
+                    while(!q.isEmpty()) {
+                        Queue<int[]> nq = new LinkedList<int[]>();
+                        for (int[] pos : q) {
+                            for (int[] dir : dirs) {
+                                int ni = pos[0] + dir[0], nj = pos[1] + dir[1];
+                                if (ni < 0 || ni == m || nj < 0 || nj == n || grid[ni][nj] != cur) continue;
+                                grid[ni][nj] = cur - 1;
+                                ++visit[ni][nj];
+                                dists[ni][nj] += step;
+                                nq.add(new int[]{ni, nj});
+                            }
+                        }
+                        
+                        q = nq;
+                        ++step;
+                    }
+                }
+            }
+        }
+        
+        int res = Integer.MAX_VALUE;
+        for (int i = 0; i < m; ++i) {
+            for (int j = 0; j < n; ++j) {
+                if(visit[i][j] == count) res = Math.min(res, dists[i][j]);
+            }
+        }
+        return res == Integer.MAX_VALUE ? -1 : res;
+    }
+}
+
 class Solution {
     private static final int[][] DIRS = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
 
@@ -2787,6 +3629,22 @@ LC 296 (Best Meeting Point): the Manhattan sum separates by axis, so the optimum
 ```java
 class Solution {
     public int findPeakElement(int[] nums) {
+        int lo = 0, hi = nums.length-1;
+        while(lo < hi) {
+            int mid = lo + (hi-lo)/2;
+            if (nums[mid] < nums[mid+1]) {
+                lo = mid + 1;
+            } else {
+                hi = mid;
+            }
+        }
+        
+        return lo;
+    }
+}
+
+class Solution {
+    public int findPeakElement(int[] nums) {
         int lo = 0, hi = nums.length - 1;
         while (lo < hi) {
             int mid = lo + (hi - lo) / 2;
@@ -2852,6 +3710,31 @@ The guarantee breaks (e.g. a flat array has no strict peak, and plateaus defeat 
 ### Java 代码
 
 ```java
+class Solution {
+    public int[] findDiagonalOrder(int[][] mat) {
+        int m = mat.length - 1, n = mat[0].length - 1;
+        int[] res = new int[(m+1)*(n+1)];
+        int idx = 0;
+        for (int i = 0; i <= m + n; ++i) {
+            if (i % 2 == 0) {
+                int row = Math.min(i, m);
+                int col = i - row;
+                while(row >= 0 && col <= n) {
+                    res[idx++] = mat[row--][col++];
+                }
+            } else {
+                int col = Math.min(i, n);
+                int row = i - col;
+                while(row <= m && col >= 0) {
+                    res[idx++] = mat[row++][col--];
+                }
+            }
+        }
+        
+        return res;
+    }
+}
+
 class Solution {
     public int[] findDiagonalOrder(int[][] mat) {
         int m = mat.length, n = mat[0].length;
@@ -2925,6 +3808,55 @@ O(n) 时间。
 ### Java 代码
 
 ```java
+/*
+// Definition for a Node.
+class Node {
+    int val;
+    Node next;
+    Node random;
+
+    public Node(int val) {
+        this.val = val;
+        this.next = null;
+        this.random = null;
+    }
+}
+*/
+
+class Solution {
+    public Node copyRandomList(Node head) {
+        if (head == null) return head;
+        Node cur = head;
+        while(cur != null) {
+            Node node = new Node(cur.val);
+            node.next = cur.next;
+            cur.next = node;
+            cur = node.next;
+        }
+        
+        cur = head;
+        while(cur != null) {
+            if (cur.random != null) {
+                cur.next.random = cur.random.next;
+            }
+            cur = cur.next.next;
+        }
+        
+        cur = head;
+        Node res = cur.next;
+        while(cur != null) {
+            Node node = cur.next;
+            cur.next = node.next;
+            cur = node.next;
+            if (node.next != null) {
+                node.next = node.next.next;
+            }
+        }
+        
+        return res;
+    }
+}
+
 class Solution {
     public Node copyRandomList(Node head) {
         if (head == null) return null;
@@ -3000,6 +3932,21 @@ LC 1485: same map-based approach: clone structure recursively, then resolve rand
 ### Java 代码
 
 ```java
+class Solution {
+    public String addStrings(String num1, String num2) {
+        int n1 = num1.length(), n2 = num2.length();
+        char[] res = new char[Math.max(n1, n2) + 1];
+        int carry = 0, idx1 = n1 - 1, idx2 = n2 - 1, idxr = res.length - 1;
+        while(carry > 0 || idx1 >= 0 || idx2 >= 0) {
+            if (idx1 >= 0) carry += (num1.charAt(idx1--) - '0');
+            if (idx2 >= 0) carry += (num2.charAt(idx2--) - '0');
+            res[idxr--] = (char)((carry % 10) + '0');
+            carry /= 10;
+        }
+        
+        return new String(Arrays.copyOfRange(res, idxr+1, res.length));
+    }
+}
 class Solution {
     public String addStrings(String num1, String num2) {
         StringBuilder sb = new StringBuilder();
