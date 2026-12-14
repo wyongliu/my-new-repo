@@ -4013,6 +4013,52 @@ LC 43: result array of size `m + n`; `res[i + j + 1] += d1 * d2`, then propagate
 ### Java 代码
 
 ```java
+/**
+ * Definition for a binary tree node.
+ * public class TreeNode {
+ *     int val;
+ *     TreeNode left;
+ *     TreeNode right;
+ *     TreeNode() {}
+ *     TreeNode(int val) { this.val = val; }
+ *     TreeNode(int val, TreeNode left, TreeNode right) {
+ *         this.val = val;
+ *         this.left = left;
+ *         this.right = right;
+ *     }
+ * }
+ */
+class BSTIterator {
+    Stack<TreeNode> stack;
+    public BSTIterator(TreeNode root) {
+        stack = new Stack<TreeNode>();
+        push(root);
+    }
+    
+    void push(TreeNode node) {
+        while(node != null) {
+            stack.push(node);
+            node = node.left;
+        }
+    }
+    
+    public int next() {
+        TreeNode node = stack.pop();
+        push(node.right);
+        return node.val;
+    }
+    
+    public boolean hasNext() {
+        return !stack.isEmpty();
+    }
+}
+
+/**
+ * Your BSTIterator object will be instantiated and called as such:
+ * BSTIterator obj = new BSTIterator(root);
+ * int param_1 = obj.next();
+ * boolean param_2 = obj.hasNext();
+ */
 class BSTIterator {
     private final Deque<TreeNode> stack = new ArrayDeque<>();
 
@@ -4103,6 +4149,34 @@ Mirror it: push right chains and, after popping, push the left child's right cha
 ### Java 代码
 
 ```java
+class Solution {
+    public List<String> addOperators(String num, int target) {
+        List<String> res = new LinkedList<String>();
+        helper(num, 0, "", 0, target, res);
+        return res;
+    }
+    
+    void helper(String num, long cval, String cstr, long pval, int target, List<String> res) {
+        if (num.length() == 0) {
+            if (cval == target) res.add(cstr);
+            return;
+        }
+        
+        for (int i = 1; i <= num.length(); ++i) {
+            if (i > 1 && num.startsWith("0")) return;
+            long temp = Long.parseLong(num.substring(0, i));
+            String next = num.substring(i);
+            if (cstr.length() == 0) {
+                helper(next, temp, ""+temp, 0, target, res);
+                continue; 
+            }
+            
+            helper(next, cval + temp,                 cstr + "+" + temp, cval, target, res);
+            helper(next, cval - temp,                 cstr + "-" + temp, cval, target, res);
+            helper(next, pval + (cval - pval) * temp, cstr + "*" + temp, pval, target, res);
+        }
+    }
+}
 class Solution {
     private final List<String> res = new ArrayList<>();
 
@@ -4195,6 +4269,33 @@ DFS + 记忆化：`dfs(start)` 返回 `s[start..]` 能拆出的所有句子。�
 
 ```java
 class Solution {
+    
+    public List<String> wordBreak(String s, List<String> wordDict) {
+        List<String> res = new LinkedList<String>();
+        dfs(s, wordDict, new StringBuffer(), res);
+        return res;
+    }
+    
+    void dfs(String s, List<String> wordDict, StringBuffer buf, List<String> res) {
+        if (s.length() == 0) {
+            res.add(buf.toString().trim());
+        }
+        //if (set.contains(s)) return;
+        
+        for (String word : wordDict) {
+            if (s.startsWith(word)) {
+                buf.append(word);
+                buf.append(' ');
+                //dfs(s.substring(word.length, wordDict, buf, res, set));
+                dfs(s.substring(word.length()), wordDict, buf, res);
+                buf.setLength(buf.length() - word.length() - 1);
+            }
+        }
+        
+    }
+}
+
+class Solution {
     private final Map<Integer, List<String>> memo = new HashMap<>();
     private Set<String> dict;
 
@@ -4281,6 +4382,54 @@ Use a Trie: walk the Trie from `start` character by character, emitting a split 
 ### Java 代码
 
 ```java
+class Solution {
+    public List<String> removeInvalidParentheses(String s) {
+        int stack = 0, remclose = 0;
+        for(char c : s.toCharArray()) {
+            if (c == '(') ++stack;
+            if (c == ')') --stack;
+            if (stack == -1) {
+                ++remclose;
+                stack = 0;
+            }
+        }
+        
+        List<String> res = new LinkedList<String>();
+        
+        dfs(s, 0, stack, remclose, res);
+        
+        return res;
+    }
+    
+    void dfs(String s, int idx, int remopen, int remclose, List<String> res) {
+        if (remopen == 0 && remclose == 0) {
+            if (valid(s)) res.add(s);
+        }
+        
+        for (int i = idx; i < s.length(); ++i) {
+            if (i > 0 && s.charAt(i) == s.charAt(i-1)) continue;
+            char c = s.charAt(i);
+            if (c == '(' && remopen > 0) {
+                dfs(s.substring(0,i) + s.substring(i + 1), i, remopen - 1, remclose, res);
+            }
+            if (c == ')' && remclose > 0) {
+                dfs(s.substring(0,i) + s.substring(i + 1), i, remopen, remclose - 1, res);
+            }
+        }
+    }
+    
+    boolean valid(String s) {
+        int stack = 0;
+        for(char c : s.toCharArray()) {
+            if (c == '(') ++stack;
+            if (c == ')') --stack;
+            if (stack == -1) {
+                return false;
+            }
+        }
+        return stack == 0;
+    }
+}
 class Solution {
     public List<String> removeInvalidParentheses(String s) {
         int l = 0, r = 0;
@@ -4381,6 +4530,30 @@ That's LC 1249: two-pass greedy, O(n).
 
 ```java
 class Solution {
+  public boolean isAlienSorted(String[] words, String order) {
+    int[] cmap = new int[256];
+    for (int i = 0; i < order.length(); ++i) {
+      cmap[order.charAt(i)] = i;
+    }
+    
+    OUTER: for (int i = 1; i < words.length; ++i) {
+      String prev = words[i-1];
+      String cur = words[i];
+      int idx = 0;
+      while(idx < prev.length() && idx < cur.length()) {
+        int cval = cmap[cur.charAt(idx)], pval = cmap[prev.charAt(idx)];
+        if (cval < pval) return false;
+        if (cval > pval) continue OUTER;
+        ++idx;
+      }
+      if (idx == prev.length()) continue;
+      return false;
+    }
+    
+    return true;
+  }
+}
+class Solution {
     public boolean isAlienSorted(String[] words, String order) {
         int[] rank = new int[26];
         for (int i = 0; i < order.length(); i++) {
@@ -4453,6 +4626,22 @@ Use the same `inOrder` logic as a comparator: O(n log n · L).
 ```java
 class Solution {
     public String removeDuplicates(String s) {
+        char[] ca = s.toCharArray();
+        int lo = 0, hi = 1;
+        while(hi < ca.length) {
+            if (lo >= 0 && ca[lo] == ca[hi]) {
+                --lo;
+            } else {
+                ca[++lo] = ca[hi];
+            }
+            ++hi;
+        }
+        
+        return new String(Arrays.copyOfRange(ca, 0, lo + 1));
+    }
+}
+class Solution {
+    public String removeDuplicates(String s) {
         StringBuilder sb = new StringBuilder();
         for (char c : s.toCharArray()) {
             int n = sb.length();
@@ -4518,6 +4707,22 @@ The reduction is confluent (like free-group reduction): any order of removals re
 ### Java 代码
 
 ```java
+class Solution {
+    public int[][] merge(int[][] intervals) {
+        int[][] res = new int[intervals.length][];
+        Arrays.sort(intervals, (a,b)->(a[0]-b[0]));
+        int lo = 0;
+        for (int i = 0; i < intervals.length; ++i) {
+            if (i == 0 || intervals[i][0] > res[lo-1][1]) {
+                res[lo++] = intervals[i];
+            } else {
+                res[lo-1][1] = Math.max(res[lo-1][1], intervals[i][1]);
+            }
+        }
+
+        return Arrays.copyOfRange(res, 0, lo);
+    }
+}
 class Solution {
     public int[][] merge(int[][] intervals) {
         Arrays.sort(intervals, (a, b) -> Integer.compare(a[0], b[0]));
@@ -4588,6 +4793,17 @@ LC 253: sort start and end times separately and sweep with two pointers (or a mi
 ```java
 class Solution {
     public boolean isToeplitzMatrix(int[][] matrix) {
+        for (int i = 1; i < matrix.length; ++i) {
+            for (int j = 1; j < matrix[0].length; ++j) {
+                if (matrix[i][j] != matrix[i-1][j-1]) return false;
+            }
+        }
+        
+        return true;
+    }
+}
+class Solution {
+    public boolean isToeplitzMatrix(int[][] matrix) {
         for (int i = 1; i < matrix.length; i++) {
             for (int j = 1; j < matrix[0].length; j++) {
                 if (matrix[i][j] != matrix[i - 1][j - 1]) return false;
@@ -4652,6 +4868,36 @@ Partition rows into blocks. Each worker checks its block and also the boundary b
 ### Java 代码
 
 ```java
+class Solution {
+    public int shortestPathBinaryMatrix(int[][] grid) {
+        int m = grid.length, n = grid[0].length;
+        if (grid[0][0] == 1 || grid[m-1][n-1] == 1) return -1;
+        int[][] dirs = {{0,1},{0,-1},{1,0},{-1,0},{1,1},{1,-1},{-1,1},{-1,-1}};
+        
+        Queue<int[]> q = new LinkedList<int[]>();
+        q.add(new int[]{0 , 0});
+        grid[0][0] = 1;
+        
+        int step = 1;
+        while(!q.isEmpty()) {
+            Queue<int[]> nq = new LinkedList<int[]>();
+            for (int[] pos : q) {
+                if (pos[0] == m - 1 && pos[1] == n-1) return step;
+                for (int[] dir : dirs) {
+                    int ni = pos[0] + dir[0], nj = pos[1] + dir[1];
+                    if (ni < 0 || ni == m || nj < 0 || nj == n || grid[ni][nj] != 0) continue;
+                    grid[ni][nj] = 1;
+                    nq.add(new int[]{ni , nj});   
+                }
+            }
+            q = nq;
+            ++step;
+        }
+        
+        return -1;
+    }
+}
+
 class Solution {
     private static final int[][] DIRS = {
         {-1, -1}, {-1, 0}, {-1, 1},
@@ -4750,6 +4996,18 @@ Avoid in-place mutation of `grid` and use a thread-local `boolean[][] visited` (
 ```java
 class Solution {
     public boolean isPalindrome(String s) {
+        s = s.toLowerCase();
+        int lo = 0, hi = s.length() -1;
+        while(lo < hi) {
+            while(lo < hi && !Character.isDigit(s.charAt(lo)) && !Character.isAlphabetic(s.charAt(lo))) ++lo;
+            while(lo < hi && !Character.isDigit(s.charAt(hi)) && !Character.isAlphabetic(s.charAt(hi))) --hi;
+            if (lo < hi && s.charAt(lo++) != s.charAt(hi--)) return false;
+        }
+        return true;
+    }
+}
+class Solution {
+    public boolean isPalindrome(String s) {
         int left = 0;
         int right = s.length() - 1;
         while (left < right) {
@@ -4829,6 +5087,73 @@ On the first mismatch at `(left, right)`, branch into two linear checks: `isPali
 ### Java 代码
 
 ```java
+
+class LRUCache {
+    class Node {
+        int key, val;
+        Node prev, next;
+        Node(int k, int v) {
+            key = k;
+            val = v;
+        }
+    }
+    
+    Node head, tail;
+    Map<Integer, Node> map;
+    int cap;
+    
+    void connect(Node n1, Node n2) {
+        if (n1 == null || n2 == null) return;
+        n1.next = n2;
+        n2.prev = n1;
+    }
+    
+    void moveToTop(Node node) {
+        connect(node.prev, node.next);
+        connect(node, head.next);
+        connect(head, node);
+    }
+    
+    void deleteNode(Node node) {
+        map.remove(node.key);
+        connect(node.prev, node.next);
+    }
+    
+    public LRUCache(int capacity) {
+        head = new Node(0, 0);
+        tail = new Node(0, 0);
+        connect(head, tail);
+        map = new HashMap<Integer, Node>();
+        cap = capacity;
+    }
+    
+    public int get(int key) {
+        Node node = map.get(key);
+        if (node == null) return -1;
+        moveToTop(node);
+        return node.val;
+    }
+    
+    public void put(int key, int value) {
+        Node node = map.get(key);
+        if (node != null) {
+            node.val = value;
+        } else {
+            node = new Node(key, value);
+            map.put(key, node);
+            if (map.size() > cap) deleteNode(tail.prev);
+        }
+        moveToTop(node);
+    }
+}
+
+/**
+ * Your LRUCache object will be instantiated and called as such:
+ * LRUCache obj = new LRUCache(capacity);
+ * int param_1 = obj.get(key);
+ * obj.put(key,value);
+ */
+
 class LRUCache {
     private static class Node {
         int key;
@@ -4953,6 +5278,46 @@ Strict LRU suffers from scan resistance issues—a one-time sequential scan of c
 ### Java 代码
 
 ```java
+/**
+ * Definition for a binary tree node.
+ * public class TreeNode {
+ *     int val;
+ *     TreeNode left;
+ *     TreeNode right;
+ *     TreeNode() {}
+ *     TreeNode(int val) { this.val = val; }
+ *     TreeNode(int val, TreeNode left, TreeNode right) {
+ *         this.val = val;
+ *         this.left = left;
+ *         this.right = right;
+ *     }
+ * }
+ */
+class Solution {
+    public TreeNode balanceBST(TreeNode root) {
+        List<TreeNode> list = new ArrayList<TreeNode>();
+        bstToList(root, list);
+        return listToBst(list, 0, list.size() - 1);
+    }
+    
+    void bstToList(TreeNode node, List<TreeNode> res) {
+        if (node== null) return;
+        bstToList(node.left, res);
+        node.left = null;
+        res.add(node);
+        bstToList(node.right, res);
+        node.right = null;
+    }
+    
+    TreeNode listToBst(List<TreeNode> list, int lo, int hi) {
+        if (lo > hi) return null;
+        int mid = lo + (hi - lo) / 2;
+        TreeNode node = list.get(mid);
+        node.left = listToBst(list, lo, mid - 1);
+        node.right = listToBst(list, mid + 1, hi);
+        return node;
+    }
+}
 class Solution {
     public TreeNode balanceBST(TreeNode root) {
         List<TreeNode> nodes = new ArrayList<>();
@@ -5036,6 +5401,36 @@ Reusing nodes avoids GC pressure and allocation overhead, but it mutates the cal
 ### Java 代码
 
 ```java
+class Solution {
+    public int shipWithinDays(int[] weights, int days) {
+        int lo = 0, hi = 0;
+        for (int weight : weights) {
+            lo = Math.max(lo, weight);
+            hi += weight;
+        }
+        
+        
+        while(lo < hi) {
+            int mid = lo + (hi - lo)/2;
+            int count = 1, cap = mid;
+            for (int weight : weights) {
+                if (weight > cap) {
+                    ++count;
+                    cap = mid;
+                }
+                cap -= weight;
+            }
+            
+            if (count > days) {
+                lo = mid + 1;
+            } else {
+                hi = mid;
+            }
+        }
+        
+        return lo;
+    }
+}
 class Solution {
     public int shipWithinDays(int[] weights, int days) {
         int lo = 0;
@@ -5129,6 +5524,34 @@ Use `long` for `hi`, `lo`, `mid`, and `currentLoad` to prevent 32-bit signed int
 ```java
 class Solution {
     public int maxLength(int[] ribbons, int k) {
+        long sum = 0;
+        for (int ribbon: ribbons) {
+            sum += ribbon;
+        }
+        
+        int l = 1, r = (int)(sum / k + 1), res = 0;
+        while (l < r) {
+            int mid = l + (r - l) / 2;
+            if (isCutPossible(ribbons, mid, k)) {
+                l = mid + 1;            
+            } else {
+                r = mid;
+            }
+        }
+
+        return l - 1;
+    }
+    
+    private boolean isCutPossible(int[] ribbons, int len, int k) {
+        int count = 0;
+        for (int ribbon: ribbons) {
+            count += ribbon / len;
+        }
+        return count >= k;
+    }
+}
+class Solution {
+    public int maxLength(int[] ribbons, int k) {
         int maxLen = 0;
         long total = 0;
         for (int r : ribbons) {
@@ -5217,6 +5640,19 @@ A ribbon of length `r` cut into `m` pieces of length `len` requires `m - 1` cuts
 ```java
 class Solution {
     public boolean canPermutePalindrome(String s) {
+        int[] cmap = new int[256];
+        for (char c : s.toCharArray()) ++cmap[c];
+        int count = 0;
+        for (int num : cmap) {
+            if (num % 2 == 1) ++count;
+            if (count == 2) return false;
+        }
+        
+        return true;
+    }
+}
+class Solution {
+    public boolean canPermutePalindrome(String s) {
         int mask = 0;
         for (int i = 0; i < s.length(); i++) {
             mask ^= 1 << (s.charAt(i) - 'a');
@@ -5279,6 +5715,54 @@ Precompute a prefix XOR array `pref[i]` of 26-bit masks in \(O(n)\). Each query 
 ### Java 代码
 
 ```java
+/**
+ * Definition for singly-linked list.
+ * public class ListNode {
+ *     int val;
+ *     ListNode next;
+ *     ListNode() {}
+ *     ListNode(int val) { this.val = val; }
+ *     ListNode(int val, ListNode next) { this.val = val; this.next = next; }
+ * }
+ */
+class Solution {
+    public ListNode mergeKLists(ListNode[] lists) {
+        if (lists == null || lists.length == 0) {
+            return null;
+        }
+        return mergeHelper(lists, 0, lists.length - 1);
+    }
+    private ListNode mergeHelper(ListNode[] lists, int start, int end) {
+        if (start >= end) {
+            return lists[start];
+        }
+        int mid = start + (end - start) / 2;
+        ListNode left = mergeHelper(lists, start, mid);
+        ListNode right = mergeHelper(lists, mid + 1, end);
+        return merge(left, right);
+    }
+    private ListNode merge(ListNode left, ListNode right) {
+        ListNode dummy = new ListNode(0);
+        ListNode cur = dummy;
+        while (left != null && right != null) {
+            if (left.val < right.val) {
+                cur.next = left;
+                left = left.next;
+            } else {
+                cur.next = right;
+                right = right.next;
+            }
+            cur = cur.next;
+        }
+        if (left != null) {
+            cur.next = left;
+        }
+        if (right != null) {
+            cur.next = right;
+        }
+        return dummy.next;
+    }
+}
 class Solution {
     public ListNode mergeKLists(ListNode[] lists) {
         if (lists == null || lists.length == 0) {
@@ -5368,6 +5852,25 @@ Both balanced divide-and-conquer and a Min-Heap still guarantee \(O(N \log k)\),
 
 ```java
 class Solution {
+    public int trap(int[] nums) {
+        int lo = 0, hi = nums.length - 1, res = 0;
+        while(lo < hi) {
+            int min = Math.min(nums[lo], nums[hi]);
+            while(lo < hi && nums[lo] <= min) {
+                res += (min-nums[lo++]);
+            }
+            while(lo < hi && nums[hi] <= min) {
+                res += (min-nums[hi--]);
+            }
+            
+            if (nums[lo] == min) ++lo;
+            if (nums[hi] == min) --hi;
+        }
+        
+        return res;
+    }
+}
+class Solution {
     public int trap(int[] height) {
         int left = 0;
         int right = height.length - 1;
@@ -5450,6 +5953,22 @@ A monotonic decreasing stack computes trapped water horizontally layer-by-layer 
 ```java
 class Solution {
     public void merge(int[] nums1, int m, int[] nums2, int n) {
+        int idx1 = m - 1, idx2 = n -1, idxr = nums1.length - 1;
+        while(idx1 >= 0 || idx2 >= 0) {
+            int v1 = idx1 >= 0 ? nums1[idx1] : Integer.MIN_VALUE;
+            int v2 = idx2 >= 0 ? nums2[idx2] : Integer.MIN_VALUE;
+            int max = Math.max(v1, v2);
+            nums1[idxr--] = max;
+            if (v1 == max) {
+                --idx1;
+            } else {
+                --idx2;
+            }
+        }
+    }
+}
+class Solution {
+    public void merge(int[] nums1, int m, int[] nums2, int n) {
         int i = m - 1;
         int j = n - 1;
         int p = m + n - 1;
@@ -5517,6 +6036,40 @@ Yes, as long as ties prefer `nums2[j]` when writing from the back (`nums1[i] > n
 ### Java 代码
 
 ```java
+/*
+// Definition for a Node.
+class Node {
+    public int val;
+    public List<Node> neighbors;
+    public Node() {
+        val = 0;
+        neighbors = new ArrayList<Node>();
+    }
+    public Node(int _val) {
+        val = _val;
+        neighbors = new ArrayList<Node>();
+    }
+    public Node(int _val, ArrayList<Node> _neighbors) {
+        val = _val;
+        neighbors = _neighbors;
+    }
+}
+*/
+
+class Solution {
+    HashMap<Node, Node> map = new HashMap<Node, Node>();
+    public Node cloneGraph(Node node) {
+        if (node == null) return null;
+        Node nnode = map.get(node);
+        if (nnode != null) return nnode;
+        nnode = new Node(node.val);
+        map.put(node, nnode);
+        for (Node child : node.neighbors) {
+            nnode.neighbors.add(cloneGraph(child));
+        }
+        return nnode;
+    }
+}
 class Solution {
     public Node cloneGraph(Node node) {
         if (node == null) {
